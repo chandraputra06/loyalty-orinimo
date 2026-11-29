@@ -8,7 +8,7 @@ export const cardMsg = (cu, token, s) =>
   `Setiap transaksi sebesar ${idr(s.unit)} mendapatkan 1 stamp. Kumpulkan 10 stamp untuk mendapat diskon ${s.pct}%.\n` +
   `Simpan link ini dan jangan bagikan kepada orang lain.\n\n` +
   `Ingin bergabung ke saluran Orinimo atau ada pertanyaan? Hubungi admin!\n` +
-  `AdminOrinimo: https://wa.me/${ORINIMO_WA}`;
+  `AdminOrinimo: bit.ly/WAorinimo`;
 
 export const activationLink = (actCode) => waLink(ORINIMO_WA, `Halo Orinimo, saya mau aktifkan kartu member. Kode: ${actCode}`);
 export const recoveryLink = (ph) => waLink(ORINIMO_WA, `Halo Orinimo, link kartu member saya hilang. Nomor saya ${fmtPhone(ph)}. Mohon dikirim ulang ya.`);
