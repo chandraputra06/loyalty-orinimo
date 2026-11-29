@@ -44,11 +44,6 @@ export const reduceMotion = () =>
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export const waLink = (phone, text) => {
-  const url = new URL('https://api.whatsapp.com/send');
-  url.searchParams.set('phone', phone);
-  url.searchParams.set('text', text);
-  return url.toString();
-};
+export const waLink = (phone, text) => 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
 
 export const label = (cu) => cu.nickname || fmtPhone(cu.phone);
