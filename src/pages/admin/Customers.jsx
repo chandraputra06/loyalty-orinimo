@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { notifyAdmin, notifyCard } from '../../lib/realtime.js';
-import { idr, dfmt, fmtPhone, maskPhone, label, waLink, normPhone } from '../../lib/format.js';
+import { idr, dfmt, fmtPhone, maskPhone, label, normPhone } from '../../lib/format.js';
 import { cardMsg, oname } from '../../lib/messages.js';
 import { useAdmin } from './AdminLayout.jsx';
 import { useAppData } from '../../context/AppData.jsx';
 import { useUi } from '../../context/Ui.jsx';
 import CardStage from '../../components/CardStage.jsx';
 import { Empty } from '../../components/Bits.jsx';
+import WhatsAppComposer from '../../components/WhatsAppComposer.jsx';
 
 const T = (s) => (s ? Date.parse(s) : 0);
 
@@ -78,7 +79,7 @@ export default function Customers() {
         <div className="row" style={{ marginBottom: 12 }}>
           {pend ? <button className="btn pri" onClick={activate}>Aktifkan kartu</button> : (
             <>
-              <a className="btn pri" href={waLink(cu.phone, cardMsg(cu, card.token, settings))} target="_blank" rel="noopener noreferrer">Kirim link via WA</a>
+              <WhatsAppComposer phone={cu.phone} message={cardMsg(cu, card.token, settings)} label="Kirim link via WA" />
               <button className="btn" onClick={() => nav('/admin/scanner', { state: { cardId: card.id } })}>Buka di scanner</button>
             </>
           )}

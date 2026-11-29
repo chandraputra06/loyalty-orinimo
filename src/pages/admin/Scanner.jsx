@@ -4,8 +4,9 @@ import { useLocation } from 'react-router-dom';
 import jsQR from 'jsqr';
 import { api } from '../../lib/api.js';
 import { notifyCard, notifyAdmin } from '../../lib/realtime.js';
-import { idr, kfmt, dtfmt, fmtPhone, maskPhone, label, newRef, waLink, reduceMotion } from '../../lib/format.js';
+import { idr, kfmt, dtfmt, fmtPhone, maskPhone, label, newRef, reduceMotion } from '../../lib/format.js';
 import { cardMsg } from '../../lib/messages.js';
+import WhatsAppComposer from '../../components/WhatsAppComposer.jsx';
 import { sparkle } from '../../lib/stage.js';
 import { useAppData } from '../../context/AppData.jsx';
 import { useUi } from '../../context/Ui.jsx';
@@ -283,7 +284,8 @@ export default function Scanner() {
         <div className="who"><div><b>{label(cu)}</b><div className="muted small">{fmtPhone(cu.phone)} · {card.code}</div></div>
           <img key={mood.n} className={'mini' + (mood.n ? (mood.shake ? ' shake' : ' boing') : '')} src={`/assets/${mimg}.webp`} alt="" /></div>
         {view.justCreated && <p className="msg ok" style={{ margin: '6px 0' }}>Kartu siap! Kirim link-nya sekarang supaya pelanggan bisa melihat kartunya.</p>}
-        <a className={'btn ' + (view.justCreated ? 'pri' : 'mar')} style={{ width: '100%', marginTop: 8 }} href={waLink(cu.phone, cardMsg(cu, card.token, settings))} target="_blank" rel="noopener noreferrer">Kirim link kartu via WhatsApp</a>
+        <WhatsAppComposer phone={cu.phone} message={cardMsg(cu, card.token, settings)} label="Kirim link kartu via WhatsApp"
+          className={'btn ' + (view.justCreated ? 'pri' : 'mar')} style={{ width: '100%', marginTop: 8 }} />
         <div className="cardwrap"><CardStage ref={stageRef} card={card} customer={{ ...cu, phoneMasked: maskPhone(cu.phone) }} settings={settings} theme={theme} sm flipped stamps={live ? live.from : undefined} /></div>
         <div className="facts">
           <div><span>Stamp aktif</span><b>{live ? live.pos : curStamps}/10</b></div>
