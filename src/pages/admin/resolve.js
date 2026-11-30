@@ -37,3 +37,21 @@ export function resolveCard(snap, text) {
   if (!card || card.status === 'revoked') { fails.push(now); throw new ApiError('INVALID_CARD', 'Kartu tidak ditemukan atau sudah dinonaktifkan.'); }
   return card;
 }
+
+// Kode voucher: RWD-XXXXXX (boleh tanpa tanda hubung / huruf kecil).
+export const isVoucherCode = (text) => /^RWD-?[A-Z0-9]{6}$/.test(String(text || '').toUpperCase().replace(/\s/g, ''));
+const normVoucher = (text) => 'RWD-' + String(text).toUpperCase().replace(/\s/g, '').replace(/^RWD-?/, '');
+
+// Cari voucher beserta kartu, pelanggan, dan order yang memakainya (jika sudah dipakai).
+export function findVoucher(snap, text) {
+  const code = normVoucher(text);
+  const reward = snap.rewards.find((r) => r.code === code);
+  if (!reward) return { code, reward: null };
+  const card = snap.cardById.get(reward.cardId) || null;
+  const cu = card ? snap.cusById.get(card.customerId) : null;
+  const usedIn = snap.orders.find((o) => o.rewardId === reward.id && o.status === 'paid') || null;
+  return { code, reward, card, cu, usedIn };
+}
+
+export const voucherStatus = (r) =>
+  r.status === 'AVAILABLE' ? 'Tersedia' : r.status === 'REDEEMED' ? 'Sudah dipakai' : 'Dibatalkan';

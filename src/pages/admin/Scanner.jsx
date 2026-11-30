@@ -4,14 +4,14 @@ import { useLocation } from 'react-router-dom';
 import jsQR from 'jsqr';
 import { api } from '../../lib/api.js';
 import { notifyCard, notifyAdmin } from '../../lib/realtime.js';
-import { idr, kfmt, dtfmt, fmtPhone, maskPhone, label, newRef, reduceMotion } from '../../lib/format.js';
+import { idr, kfmt, dfmt, dtfmt, fmtPhone, maskPhone, label, newRef, reduceMotion } from '../../lib/format.js';
 import { cardMsg, rewardMsg } from '../../lib/messages.js';
 import WhatsAppComposer from '../../components/WhatsAppComposer.jsx';
 import { sparkle } from '../../lib/stage.js';
 import { useAppData } from '../../context/AppData.jsx';
 import { useUi } from '../../context/Ui.jsx';
 import { useAdmin } from './AdminLayout.jsx';
-import { resolveCard, suffixMatches } from './resolve.js';
+import { resolveCard, suffixMatches, isVoucherCode, findVoucher } from './resolve.js';
 import CardStage from '../../components/CardStage.jsx';
 import { Empty, Pow } from '../../components/Bits.jsx';
 import { IS_DEMO } from '../../config.js';
@@ -70,6 +70,28 @@ export default function Scanner() {
       if (retry) { const s = await reload(); if (s && suffixMatches(s, t).length) return doResolveRef.current(text, false); }
       setScanMsg({ cls: 'bad', t: `Tidak ada nomor yang berakhiran ${t}. Coba ketik nomor lengkapnya.` });
       toast('Nomornya belum ketemu. Coba nomor lengkap ya.', true, 'thinking');
+      return;
+    }
+    // kode voucher: cek statusnya & buka kartu pemiliknya
+    if (isVoucherCode(t)) {
+      let v = findVoucher(snap, t);
+      if ((!v.reward || !v.card) && retry) { const s = await reload(); if (s) v = findVoucher(s, t); }
+      if (!v.reward) { setScanMsg({ cls: 'bad', t: `Kode voucher ${v.code} tidak ditemukan. Cek lagi ejaannya ya.` }); toast('Kode voucher tidak ditemukan.', true, 'error'); return; }
+      if (!v.card) { setScanMsg({ cls: 'bad', t: `Voucher ${v.code} milik kartu yang sudah dinonaktifkan.` }); toast('Kartu pemilik voucher sudah nonaktif.', true, 'error'); return; }
+      openCard(v.card);
+      const who = v.cu?.nickname || (v.cu ? fmtPhone(v.cu.phone) : 'pelanggan');
+      if (v.reward.status === 'AVAILABLE') {
+        setO((p) => ({ ...p, redeem: true, rewardId: v.reward.id }));
+        setScanMsg({ cls: 'ok', t: `Voucher ${v.code} milik ${who} MASIH BISA DIPAKAI (diskon ${v.reward.discountBps / 100}%). Voucher sudah dipilih, tinggal isi total belanja.` });
+        toast('Voucher masih berlaku!', false, 'success');
+      } else if (v.reward.status === 'REDEEMED') {
+        const when = v.reward.redeemedAt || v.usedIn?.createdAt;
+        setScanMsg({ cls: 'bad', t: `Voucher ${v.code} milik ${who} SUDAH DIPAKAI${when ? ' pada ' + dtfmt(when) : ''}${v.usedIn ? ` (order ${v.usedIn.ref})` : ''}. Tidak bisa dipakai lagi.` });
+        toast('Voucher ini sudah dipakai.', true, 'error');
+      } else {
+        setScanMsg({ cls: 'bad', t: `Voucher ${v.code} milik ${who} sudah DIBATALKAN (stamp yang menghasilkannya di-undo), jadi tidak bisa dipakai.` });
+        toast('Voucher ini sudah dibatalkan.', true, 'error');
+      }
       return;
     }
     try { openCard(resolveCard(snap, text)); }
@@ -323,7 +345,7 @@ export default function Scanner() {
           </div>
           {o.redeem && (
             <label className="f"><span>Voucher</span>
-              <select value={rwSel?.id || ''} onChange={(e) => setOrder({ rewardId: e.target.value })}>{av.map((x) => <option key={x.id} value={x.id}>{x.code} · diskon {(x.discountBps || 1500) / 100}%</option>)}</select>
+              <select value={rwSel?.id || ''} onChange={(e) => setOrder({ rewardId: e.target.value })}>{av.map((x) => <option key={x.id} value={x.id}>{x.code} · diskon {(x.discountBps || 1500) / 100}% · terbit {dfmt(x.issuedAt)}</option>)}</select>
             </label>
           )}
           <label className="f"><span>Metode bayar</span>
@@ -383,7 +405,7 @@ export default function Scanner() {
             {mode === 'code' && (
               <>
                 <form style={{ width: '100%' }} onSubmit={(e) => { e.preventDefault(); doResolve(code); }}>
-                  <label className="f" style={{ textAlign: 'left' }}><span>4 angka terakhir nomor WA, nomor lengkap, card code, atau kode aktivasi</span>
+                  <label className="f" style={{ textAlign: 'left' }}><span>4 angka terakhir nomor WA, nomor lengkap, card code, kode aktivasi, atau kode voucher</span>
                     <input ref={codeRef} type="text" placeholder="mis. 7801" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /></label>
                   <div className="sugg">
                     {sugg && (sugg.length ? sugg.slice(0, 6).map((x) => (

@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { notifyAdmin, notifyCard } from '../../lib/realtime.js';
-import { idr, dfmt, fmtPhone, maskPhone, label, normPhone } from '../../lib/format.js';
+import { idr, dfmt, dtfmt, fmtPhone, maskPhone, label, normPhone } from '../../lib/format.js';
 import { cardMsg, oname } from '../../lib/messages.js';
 import { useAdmin } from './AdminLayout.jsx';
 import { useAppData } from '../../context/AppData.jsx';
 import { useUi } from '../../context/Ui.jsx';
 import CardStage from '../../components/CardStage.jsx';
 import { Empty } from '../../components/Bits.jsx';
+import { voucherStatus } from './resolve.js';
 import WhatsAppComposer from '../../components/WhatsAppComposer.jsx';
 
 const T = (s) => (s ? Date.parse(s) : 0);
@@ -60,6 +61,7 @@ export default function Customers() {
     valid.forEach((o) => o.items.forEach((i) => { fav[i.name] = (fav[i.name] || 0) + i.qty; }));
     const top = Object.entries(fav).sort((a, b) => b[1] - a[1])[0];
     const pend = card.status === 'pending';
+    const vouchers = snap.rewards.filter((r) => r.cardId === card.id).sort((a, b) => (a.status === 'AVAILABLE') !== (b.status === 'AVAILABLE') ? (a.status === 'AVAILABLE' ? -1 : 1) : T(b.issuedAt) - T(a.issuedAt));
     const activate = async () => {
       try { const r = await api.activateCard(card.id); notifyCard(r.oldToken, { kind: 'activated' }); notifyAdmin({}); await reload(); toast('Kartu aktif! Kirim link-nya ke pelanggan.', false, 'success'); }
       catch (er) { toast(er.message, true); }
@@ -86,6 +88,17 @@ export default function Customers() {
           <a className="btn" href={`/k/${card.token}`} target="_blank" rel="noopener noreferrer">Lihat sebagai pelanggan</a>
           {!pend && <button className={'btn ' + (confirmReissue ? 'mar' : 'ghost')} onClick={reissue}>{confirmReissue ? 'Yakin? Link lama jadi tidak berlaku' : 'Terbitkan link baru'}</button>}
         </div>
+        <h2>Voucher</h2>
+        <div className="list" style={{ marginBottom: 18 }}>{vouchers.length ? vouchers.map((r) => {
+          const used = snap.orders.find((o) => o.rewardId === r.id && o.status === 'paid');
+          return (
+            <div className="item tix" key={r.id}>
+              <div><b>{r.code} · diskon {r.discountBps / 100}%</b>
+                <span className="small muted">Terbit {dfmt(r.issuedAt)}{r.status === 'REDEEMED' ? ` · dipakai ${dtfmt(r.redeemedAt || used?.createdAt)}${used ? ' · ' + used.ref : ''}` : ''}</span></div>
+              <span className={'pill ' + (r.status === 'AVAILABLE' ? 'av' : r.status === 'REDEEMED' ? 'ok' : 'x')}>{voucherStatus(r)}</span>
+            </div>
+          );
+        }) : <div className="empty">Belum punya voucher.</div>}</div>
         <h2>Riwayat</h2>
         <div className="list">{os.length ? os.slice(0, 12).map((o) => (
           <div className="item" key={o.id}><div><b>{oname(o)}</b><span className="small muted">{dfmt(o.createdAt)} · {o.ref} · {o.type === 'renewal' ? 'Renewal' : 'Pembelian'}</span></div>
