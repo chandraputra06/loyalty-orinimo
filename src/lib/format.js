@@ -44,6 +44,10 @@ export const reduceMotion = () =>
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Link web WhatsApp (cadangan jika aplikasi WhatsApp tidak terpasang).
 export const waLink = (phone, text) => 'https://api.whatsapp.com/send?phone=' + phone + '&text=' + encodeURIComponent(text);
+
+// Langsung membuka aplikasi WhatsApp (tanpa lewat server WhatsApp), jadi emoji tidak rusak.
+export const waApp = (phone, text) => 'whatsapp://send?phone=' + phone + '&text=' + encodeURIComponent(text);
 
 export const label = (cu) => cu.nickname || fmtPhone(cu.phone);
