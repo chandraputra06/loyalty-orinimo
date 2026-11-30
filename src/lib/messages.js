@@ -21,3 +21,16 @@ export const LAST_TOKEN = 'ori-last-token';
 export const saveLastToken = (t) => { try { localStorage.setItem(LAST_TOKEN, t); } catch { /* */ } };
 export const getLastToken = () => { try { return localStorage.getItem(LAST_TOKEN); } catch { return null; } };
 export const clearLastToken = () => { try { localStorage.removeItem(LAST_TOKEN); } catch { /* */ } };
+
+// Pesan saat kartu penuh 10 stamp dan voucher baru terbit.
+export const rewardMsg = (cu, token, codes, pct, s) => {
+  const many = codes.length > 1;
+  return (
+    `Selamat, Kak${cu.nickname ? ' ' + cu.nickname : ''}! 🎉 Kartu loyalty Orinimo Kakak sudah penuh 10 stamp.\n\n` +
+    `Kakak dapat ${many ? codes.length + ' voucher' : 'voucher'} diskon ${pct}% untuk order berikutnya 🍿\n` +
+    `Kode voucher: ${codes.join(', ')}\n` +
+    (s.minOrder ? `Berlaku untuk belanja minimal ${idr(s.minOrder)}${s.cap ? `, potongan maksimal ${idr(s.cap)}` : ''}.\n` : s.cap ? `Potongan maksimal ${idr(s.cap)}.\n` : '') +
+    `Cukup sebutkan kode ini ke admin saat order ya.\n\n` +
+    `Cek kartu & voucher Kakak di sini:\n${cardLink(token)}`
+  );
+};

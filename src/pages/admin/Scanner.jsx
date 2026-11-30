@@ -5,7 +5,7 @@ import jsQR from 'jsqr';
 import { api } from '../../lib/api.js';
 import { notifyCard, notifyAdmin } from '../../lib/realtime.js';
 import { idr, kfmt, dtfmt, fmtPhone, maskPhone, label, newRef, reduceMotion } from '../../lib/format.js';
-import { cardMsg } from '../../lib/messages.js';
+import { cardMsg, rewardMsg } from '../../lib/messages.js';
 import WhatsAppComposer from '../../components/WhatsAppComposer.jsx';
 import { sparkle } from '../../lib/stage.js';
 import { useAppData } from '../../context/AppData.jsx';
@@ -43,6 +43,7 @@ export default function Scanner() {
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState('');
   const [pinMsg, setPinMsg] = useState('');
+  const [fullNote, setFullNote] = useState(null); // {codes, pct} saat kartu penuh & voucher terbit
   const stageRef = useRef();
   const resultRef = useRef();
   const codeRef = useRef();
@@ -55,7 +56,7 @@ export default function Scanner() {
 
   const showResult = () => { if (innerWidth < 900) setTimeout(() => resultRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }), 30); };
   const openCard = (c, extra = {}) => {
-    setView({ kind: 'card', cardId: c.id, ...extra }); setO(blankOrder()); setOMsg(null); setUndo(null); setLive(null); setMood({ img: null, n: 0 });
+    setView({ kind: 'card', cardId: c.id, ...extra }); setO(blankOrder()); setOMsg(null); setUndo(null); setLive(null); setMood({ img: null, n: 0 }); setFullNote(null);
     setScanMsg({ cls: 'ok', t: c.status === 'pending' ? 'Kartu ditemukan, menunggu aktivasi.' : 'Kartu ditemukan.' });
     showResult();
   };
@@ -173,6 +174,7 @@ export default function Scanner() {
       notifyCard(card.token, { kind: wasRedeem ? 'redeem' : 'stamp', from: res.from, earned: res.earned, issued: res.issued, revision: res.revision });
       notifyAdmin({ kind: 'changed' });
       setO(blankOrder()); setUndo(null);
+      setFullNote(res.issued > 0 ? { codes: res.rewardCodes || [], pct: (res.discountBps || settings.pct * 100) / 100 } : null);
       setOMsg({ cls: 'ok', t: (wasRedeem ? 'Diskon voucher berhasil digunakan. ' : '') + (res.earned ? `+${res.earned} stamp berhasil ditambahkan.` : 'Order tercatat, 0 stamp.') + (res.issued ? ` ${res.issued} voucher baru terbit.` : '') });
       setMood((m) => ({ img: 'success', n: m.n + 1 }));
       if (res.earned) {
@@ -202,7 +204,7 @@ export default function Scanner() {
       const r = await api.undoOp(undo.op.id, undo.reason);
       notifyCard(card.token, { kind: 'undo', revision: r.revision });
       notifyAdmin({ kind: 'changed' });
-      setUndo(null); await reload();
+      setUndo(null); setFullNote(null); await reload();
       setOMsg({ cls: 'ok', t: `Undo berhasil: −${r.removed} stamp. Ledger koreksi tercatat.` }); toast('Undo beres, stamp dikoreksi.', false, 'hello');
     } catch (er) { setOMsg({ cls: 'bad', t: er.message }); toast(er.message, true); }
   }
@@ -228,7 +230,7 @@ export default function Scanner() {
     } catch (er) { toast(er.message, true); }
   }
   function next() {
-    setView({ kind: 'none' }); setO(blankOrder()); setOMsg(null); setUndo(null); setScanMsg(null); setCode('');
+    setView({ kind: 'none' }); setO(blankOrder()); setOMsg(null); setUndo(null); setScanMsg(null); setCode(''); setFullNote(null);
     if (mode === 'camera') startCam(); else if (mode === 'code') setTimeout(() => codeRef.current?.focus(), 30);
   }
   async function unlock(e) {
@@ -286,6 +288,13 @@ export default function Scanner() {
         {view.justCreated && <p className="msg ok" style={{ margin: '6px 0' }}>Kartu siap! Kirim link-nya sekarang supaya pelanggan bisa melihat kartunya.</p>}
         <WhatsAppComposer phone={cu.phone} message={cardMsg(cu, card.token, settings)} label="Kirim link kartu via WhatsApp"
           className={'btn ' + (view.justCreated ? 'pri' : 'mar')} style={{ width: '100%', marginTop: 8 }} />
+        {fullNote && (
+          <div className="undo fullnote" style={{ borderColor: '#f5d68e', background: '#fff8e3', margin: '14px 0 4px' }}>
+            <b>🎉 Kartu penuh! Voucher diskon {fullNote.pct}% terbit</b>
+            <p className="small" style={{ margin: '4px 0 10px' }}>Kode: <b>{fullNote.codes.join(', ')}</b>. Kabari pelanggan supaya tahu bisa pakai voucher di order berikutnya.</p>
+            <WhatsAppComposer phone={cu.phone} message={rewardMsg(cu, card.token, fullNote.codes, fullNote.pct, settings)} label="Kabari pelanggan via WhatsApp" className="btn pri" />
+          </div>
+        )}
         <div className="cardwrap"><CardStage ref={stageRef} card={card} customer={{ ...cu, phoneMasked: maskPhone(cu.phone) }} settings={settings} theme={theme} sm flipped stamps={live ? live.from : undefined} /></div>
         <div className="facts">
           <div><span>Stamp aktif</span><b>{live ? live.pos : curStamps}/10</b></div>
