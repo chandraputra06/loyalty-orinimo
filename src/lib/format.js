@@ -49,5 +49,7 @@ export const waLink = (phone, text) => 'https://api.whatsapp.com/send?phone=' + 
 
 // Langsung membuka aplikasi WhatsApp (tanpa lewat server WhatsApp), jadi emoji tidak rusak.
 export const waApp = (phone, text) => 'whatsapp://send?phone=' + phone + '&text=' + encodeURIComponent(text);
+// Langsung ke WhatsApp Web (tanpa halaman "Buka aplikasi"), teks dibaca oleh WhatsApp Web sendiri.
+export const waWeb = (phone, text) => 'https://web.whatsapp.com/send?phone=' + phone + '&text=' + encodeURIComponent(text);
 
 export const label = (cu) => cu.nickname || fmtPhone(cu.phone);

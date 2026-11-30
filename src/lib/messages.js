@@ -5,10 +5,8 @@ import { idr, waLink, fmtPhone } from './format.js';
 export const cardMsg = (cu, token, s) =>
   `Thank you, Kak${cu.nickname ? ' ' + cu.nickname : ''}! 🍿☺️ Sampai jumpa di order berikutnya.\n\n` +
   `Ini kartu loyalty Orinimo Kakak:\n${cardLink(token)}\n\n` +
-  `Setiap transaksi sebesar ${idr(s.unit)} mendapatkan 1 stamp. Kumpulkan 10 stamp untuk mendapat diskon ${s.pct}%.\n` +
-  `Simpan link ini dan jangan bagikan kepada orang lain.\n\n` +
-  `Ingin bergabung ke saluran Orinimo atau ada pertanyaan? Hubungi admin!\n` +
-  `AdminOrinimo: bit.ly/WAorinimo`;
+  `Setiap transaksi sebesar ${idr(s.unit)} mendapatkan 1 stamp.`+
+  `untuk mendapat update promo, bisa info ke mimin ya😊\n`
 
 export const activationLink = (actCode) => waLink(ORINIMO_WA, `Halo Orinimo, saya mau aktifkan kartu member. Kode: ${actCode}`);
 export const recoveryLink = (ph) => waLink(ORINIMO_WA, `Halo Orinimo, link kartu member saya hilang. Nomor saya ${fmtPhone(ph)}. Mohon dikirim ulang ya.`);

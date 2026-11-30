@@ -2,7 +2,7 @@
 // Link web WhatsApp (wa.me / api.whatsapp.com) bisa mengubah emoji menjadi "�",
 // jadi tombol utama membuka aplikasi WhatsApp langsung (whatsapp://),
 // dengan cadangan "Salin pesan" dan "WhatsApp Web".
-import { waApp, waLink } from '../lib/format.js';
+import { waApp, waWeb } from '../lib/format.js';
 import { useUi } from '../context/Ui.jsx';
 
 export default function WhatsAppComposer({ phone, message, label = 'Kirim via WhatsApp', className = 'btn pri', style }) {
@@ -24,7 +24,7 @@ export default function WhatsAppComposer({ phone, message, label = 'Kirim via Wh
         Aplikasi tidak terbuka?{' '}
         <button type="button" className="linkb" onClick={copy}>Salin pesan</button>
         {' · '}
-        <a href={waLink(phone, message)} target="_blank" rel="noopener noreferrer">WhatsApp Web</a>
+        <a href={waWeb(phone, message)} target="_blank" rel="noopener noreferrer">WhatsApp Web</a>
       </p>
     </div>
   );
